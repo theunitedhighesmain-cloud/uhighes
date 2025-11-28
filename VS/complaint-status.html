@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Complaint Status & Ticket Tracking — THE UNITED HIGHES (PVT) LTD</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0f8b57">
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script defer src="/js/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+          <img src="/assets/logo.svg" alt="THE UNITED HIGHES (PVT) LTD logo" class="seal" width="56" height="56" decoding="async">
+        <div>
+          <h1>THE UNITED HIGHES (PVT) LTD</h1>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <nav class="main-nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/about.html">About</a>
+          <a href="/services.html">Services</a>
+          <a href="/contact.html">Contact & Support</a>
+        </nav>
+        <div class="controls">
+          <button id="theme-toggle" class="theme-toggle" aria-pressed="false" title="Toggle dark mode">🌗</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>Complaint Status & Ticket Tracking</h2>
+    <p>Enter your Ticket ID to view the current status. For live updates, keep this page open after searching.</p>
+
+    <form id="track-form">
+      <label for="track-id">Ticket ID</label>
+      <input id="track-id" name="ticket" placeholder="TUH-20251128-1234">
+      <button class="btn premium" type="submit">Check Status</button>
+    </form>
+
+    <div id="track-result" class="notice" hidden>
+      <h3>Ticket Summary</h3>
+      <p><strong>Ticket ID:</strong> <span id="track-ticket"></span></p>
+      <p><strong>Status:</strong> <span id="track-status"></span></p>
+      <p><strong>Last update:</strong> <span id="track-update"></span></p>
+      <p class="muted">This page uses a demo real-time feed; status updates will appear automatically.</p>
+    </div>
+
+    <!-- Diff / Change Log View -->
+    <div id="diff-panel" class="diff-panel" hidden>
+      <h3>📋 Change Log</h3>
+      <div id="diff-content" class="diff-content"></div>
+    </div>
+  </main>
+
+  <script>
+  (function(){
+    const socket = io();
+    let currentTicket = null;
+    let previousData = null;
+
+    document.getElementById('track-form').addEventListener('submit', async function(e){
+      e.preventDefault();
+      const id = document.getElementById('track-id').value.trim();
+      if(!id) return alert('Enter Ticket ID');
+      currentTicket = id;
+      // get current status
+      try{
+        const API_BASE = (window.__API_BASE__) || (location.protocol && location.protocol.startsWith('http') ? `${location.protocol}//${location.hostname}${location.port?':'+location.port:''}/api` : 'http://localhost:8000/api');
+        const resp = await fetch(`${API_BASE}/complaints/${encodeURIComponent(id)}`);
+        if(!resp.ok) return alert('Ticket not found');
+        const json = await resp.json();
+        previousData = json;
+        updateView(json);
+        // listen for socket updates
+        socket.on('ticket_updated', (payload)=>{
+          if(payload.ticket === currentTicket){
+            showDiff(previousData, payload);
+            previousData = payload;
+            document.getElementById('track-status').textContent = payload.status;
+            document.getElementById('track-update').textContent = new Date().toLocaleString();
+          }
+        });
+      }catch(err){ alert('Network error'); }
+    });
+
+    function updateView(data){
+      document.getElementById('track-ticket').textContent = data.ticket || data.ticket;
+      document.getElementById('track-status').textContent = data.status || 'Unknown';
+      document.getElementById('track-update').textContent = data.updated_at || data.created_at || new Date().toLocaleString();
+      document.getElementById('track-result').hidden = false;
+    }
+
+    function showDiff(oldData, newData){
+      const diffPanel = document.getElementById('diff-panel');
+      const diffContent = document.getElementById('diff-content');
+      let changes = '';
+      for(let key in newData){
+        if(oldData[key] !== newData[key]){
+          changes += `<div class="diff-line">
+            <label>${key}:</label>
+            <div class="diff-row">
+              <span class="diff-old">❌ ${oldData[key] || '(empty)'}</span>
+              <span class="diff-new">✅ ${newData[key] || '(empty)'}</span>
+            </div>
+          </div>`;
+        }
+      }
+      if(changes){
+        diffContent.innerHTML = changes;
+        diffPanel.hidden = false;
+        setTimeout(()=>{ diffPanel.hidden = true; }, 5000); // Hide after 5s
+      }
+    }
+
+  })();
+  </script>
+</body>
+</html>

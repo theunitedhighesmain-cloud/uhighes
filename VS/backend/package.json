@@ -1,0 +1,18 @@
+{
+  "name": "tuh-support-portal",
+  "version": "1.0.0",
+  "description": "THE UNITED HIGHES support portal backend (Express + SQLite + Socket.IO)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6",
+    "socket.io": "^4.7.2",
+    "body-parser": "^1.20.2",
+    "morgan": "^1.10.0"
+  }
+}

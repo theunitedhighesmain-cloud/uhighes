@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Automation Help Center — THE UNITED HIGHES</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>AI Automation Help Center</h1>
+    <p>Use AI tools to classify complaints, get suggested troubleshooting steps, or run a fraud check on submissions.</p>
+
+    <section class="glass-card p-6 rounded-xl mb-6">
+      <h3>Classify Issue</h3>
+      <p class="muted">Paste complaint text and get an automatic classification suggestion.</p>
+      <textarea id="clf-input" rows="4" class="w-full mt-3"></textarea>
+      <div class="mt-3">
+        <button id="clf-btn" class="btn premium">Classify</button>
+        <span id="clf-result" class="ml-4 muted"></span>
+      </div>
+    </section>
+
+    <section class="glass-card p-6 rounded-xl mb-6">
+      <h3>Suggested Troubleshooting</h3>
+      <p class="muted">Get AI-suggested steps based on the issue description.</p>
+      <textarea id="sugg-input" rows="3" class="w-full mt-3"></textarea>
+      <div class="mt-3">
+        <button id="sugg-btn" class="btn premium">Get Suggestions</button>
+      </div>
+      <div id="sugg-output" class="mt-4 muted"></div>
+    </section>
+
+    <section class="glass-card p-6 rounded-xl mb-6">
+      <h3>Fraud Check</h3>
+      <p class="muted">Run a quick fraud-risk check on complaint text to flag duplicates or suspicious patterns.</p>
+      <textarea id="fraud-input" rows="3" class="w-full mt-3"></textarea>
+      <div class="mt-3">
+        <button id="fraud-btn" class="btn premium">Run Fraud Check</button>
+      </div>
+      <div id="fraud-output" class="mt-4 muted"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const apiBase = window.location.origin.replace(/:\d+/, ':8001'); // default AI service port
+
+    async function postJson(url, data){
+      const resp = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+      return resp.ok ? resp.json() : { error: await resp.text() };
+    }
+
+    document.getElementById('clf-btn').addEventListener('click', async ()=>{
+      const text = document.getElementById('clf-input').value.trim();
+      if(!text) return alert('Enter text');
+      document.getElementById('clf-result').textContent = '...';
+      const r = await postJson(apiBase + '/classify', { text });
+      document.getElementById('clf-result').textContent = r.category || r.error || 'No result';
+    });
+
+    document.getElementById('sugg-btn').addEventListener('click', async ()=>{
+      const text = document.getElementById('sugg-input').value.trim();
+      if(!text) return alert('Enter description');
+      document.getElementById('sugg-output').textContent = 'Thinking...';
+      const r = await postJson(apiBase + '/suggest', { text });
+      document.getElementById('sugg-output').textContent = (r.suggestions || []).join('\n') || r.error || 'No suggestions';
+    });
+
+    document.getElementById('fraud-btn').addEventListener('click', async ()=>{
+      const text = document.getElementById('fraud-input').value.trim();
+      if(!text) return alert('Enter text');
+      document.getElementById('fraud-output').textContent = 'Checking...';
+      const r = await postJson(apiBase + '/fraud-check', { text });
+      document.getElementById('fraud-output').textContent = r.score!=null ? `Risk score: ${r.score}` : r.error || 'No result';
+    });
+  </script>
+</body>
+</html>

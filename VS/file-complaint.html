@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>File a Complaint — THE UNITED HIGHES (PVT) LTD</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0f8b57">
+  <script defer src="/js/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="THE UNITED HIGHES (PVT) LTD logo" class="seal" width="56" height="56" decoding="async">
+        <div>
+          <h1>THE UNITED HIGHES (PVT) LTD</h1>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <nav class="main-nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/about.html">About</a>
+          <a href="/services.html">Services</a>
+          <a href="/contact.html">Contact & Support</a>
+        </nav>
+        <div class="controls">
+          <button id="theme-toggle" class="theme-toggle" aria-pressed="false" title="Toggle dark mode">🌗</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>File a Complaint</h2>
+    <p>Please provide all relevant details. You will receive a Ticket ID for tracking.</p>
+
+    <form id="complaint-form">
+      <label for="c-name">Full name</label>
+      <input id="c-name" name="name" required>
+
+      <label for="c-email">Email</label>
+      <input id="c-email" name="email" type="email" required>
+
+      <label for="c-phone">Phone</label>
+      <input id="c-phone" name="phone">
+
+      <label for="c-category">Category</label>
+      <select id="c-category" name="category" required>
+        <option>AI Bot Issues</option>
+        <option>Custom Software / System Errors</option>
+        <option>Subscription / Billing Issues</option>
+        <option>Wrong Charges / Refund Request</option>
+        <option>Account Login / Access Problems</option>
+        <option>Fraud / Misuse / Abuse Reporting</option>
+        <option>Service Delivery Delay</option>
+        <option>Technical Failure / Server Issue</option>
+        <option>Data Correction Request (User Rights)</option>
+      </select>
+
+      <label for="c-description">Description</label>
+      <textarea id="c-description" name="description" rows="6" required></textarea>
+
+      <label for="c-evidence">Attachments / Evidence (placeholder)</label>
+      <input id="c-evidence" name="evidence" type="file" disabled>
+
+      <div class="form-actions">
+        <button type="button" id="preview-toggle" class="btn ghost">👁️ Preview</button>
+        <button type="submit" id="submit-complaint" class="btn premium">Submit Complaint</button>
+        <a class="btn premium" href="/complaint-status.html"><span class="icon">🔎</span> Track Ticket</a>
+      </div>
+    </form>
+
+    <!-- Live Preview Panel -->
+    <div id="preview-panel" class="preview-panel" hidden>
+      <h3>Complaint Preview</h3>
+      <div class="preview-content">
+        <div class="preview-row">
+          <label>Name:</label>
+          <span id="preview-name">—</span>
+        </div>
+        <div class="preview-row">
+          <label>Email:</label>
+          <span id="preview-email">—</span>
+        </div>
+        <div class="preview-row">
+          <label>Phone:</label>
+          <span id="preview-phone">—</span>
+        </div>
+        <div class="preview-row">
+          <label>Category:</label>
+          <span id="preview-category">—</span>
+        </div>
+        <div class="preview-row">
+          <label>Description:</label>
+          <div id="preview-description" class="preview-text">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="complaint-confirm" class="notice" hidden>
+      <h3>Complaint Submitted</h3>
+      <p>Your complaint has been recorded. Ticket ID: <strong id="ticket-id-output"></strong></p>
+      <p>Use this ID to track the progress at the Ticket Tracking page or open the live tracker to receive updates.</p>
+    </div>
+  </main>
+
+  <script>
+  // Preview toggle
+  document.getElementById('preview-toggle').addEventListener('click', function(e){
+    e.preventDefault();
+    const panel = document.getElementById('preview-panel');
+    panel.hidden = !panel.hidden;
+  });
+
+  // Live preview update
+  function updatePreview(){
+    document.getElementById('preview-name').textContent = document.getElementById('c-name').value || '—';
+    document.getElementById('preview-email').textContent = document.getElementById('c-email').value || '—';
+    document.getElementById('preview-phone').textContent = document.getElementById('c-phone').value || '—';
+    document.getElementById('preview-category').textContent = document.getElementById('c-category').value || '—';
+    document.getElementById('preview-description').textContent = document.getElementById('c-description').value || '—';
+  }
+
+  document.getElementById('c-name').addEventListener('input', updatePreview);
+  document.getElementById('c-email').addEventListener('input', updatePreview);
+  document.getElementById('c-phone').addEventListener('input', updatePreview);
+  document.getElementById('c-category').addEventListener('change', updatePreview);
+  document.getElementById('c-description').addEventListener('input', updatePreview);
+
+  // Front-end: POST complaint to backend API
+  const API_BASE = (window.__API_BASE__) || (location.protocol && location.protocol.startsWith('http') ? `${location.protocol}//${location.hostname}${location.port?':'+location.port:''}/api` : 'http://localhost:8000/api');
+
+  document.getElementById('complaint-form').addEventListener('submit', async function(e){
+    e.preventDefault();
+    const btn = document.getElementById('submit-complaint');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    const data = {
+      name: document.getElementById('c-name').value.trim(),
+      email: document.getElementById('c-email').value.trim(),
+      phone: document.getElementById('c-phone').value.trim() || null,
+      category: document.getElementById('c-category').value,
+      description: document.getElementById('c-description').value.trim(),
+      attachment: null
+    };
+
+    try{
+      // show loading overlay while submitting
+      const ls = document.getElementById('loading-screen'); if(ls) ls.classList.remove('hidden');
+
+      const resp = await fetch(`${API_BASE}/complaints`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+      });
+      const json = await resp.json();
+
+      if(resp.ok && json.status === 'success'){
+        document.getElementById('ticket-id-output').textContent = json.data.ticket;
+        document.getElementById('complaint-confirm').hidden = false;
+        localStorage.setItem('last_ticket', json.data.ticket);
+        
+        // Reset form
+        document.getElementById('complaint-form').reset();
+        updatePreview();
+      } else {
+        alert(json.message || 'Failed to submit complaint');
+      }
+      } catch(err){
+      console.error('Error:', err);
+      alert('Network error. Is the backend API running? Try running the PHP dev server: `php -S localhost:8000 -t backend_php`');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Submit Complaint';
+        const ls2 = document.getElementById('loading-screen'); if(ls2) setTimeout(()=>ls2.classList.add('hidden'),220);
+    }
+  });
+  </script>
+
+</body>
+</html>
